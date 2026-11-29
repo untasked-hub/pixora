@@ -1,0 +1,12 @@
+.git
+.env
+.env.*
+node_modules
+vendor
+public/build
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+playwright-report
+test-results

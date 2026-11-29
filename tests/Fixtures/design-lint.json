@@ -1,0 +1,338 @@
+{
+  "document": {
+    "version": 2,
+    "name": "Sprint 3 parity",
+    "width": 320,
+    "height": 200,
+    "pages": [
+      {
+        "id": "10000000-0000-4000-8000-000000000010",
+        "bg": "#ffffff",
+        "elements": [
+          {
+            "id": "10000000-0000-4000-8000-000000000011",
+            "type": "ellipse",
+            "x": 20,
+            "y": 20,
+            "w": 180,
+            "h": 150,
+            "fill": "#0f172a",
+            "opacity": 1,
+            "rotation": 0
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000000012",
+            "type": "rect",
+            "x": 20,
+            "y": 20,
+            "w": 160,
+            "h": 150,
+            "fill": "#ffffff",
+            "opacity": 0.8,
+            "rotation": 0
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000000013",
+            "type": "text",
+            "x": 30,
+            "y": 30,
+            "w": 92,
+            "h": 22,
+            "fill": "#0f172a",
+            "opacity": 1,
+            "rotation": 0,
+            "text": "Pixora\nWrap words over several lines",
+            "size": 16,
+            "font": "Inter",
+            "weight": 400,
+            "align": "left",
+            "letterSpacing": 0.7
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000000014",
+            "type": "text",
+            "x": 8,
+            "y": 160,
+            "w": 70,
+            "h": 30,
+            "fill": "#777777",
+            "opacity": 1,
+            "rotation": 0,
+            "text": "Pixora",
+            "size": 16,
+            "font": "Inter",
+            "weight": 400,
+            "align": "left"
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000000015",
+            "type": "text",
+            "x": -0.51,
+            "y": 20,
+            "w": 4,
+            "h": 20,
+            "fill": "#ffffff",
+            "opacity": 1,
+            "rotation": 0,
+            "text": "A",
+            "size": 16,
+            "font": "Inter",
+            "weight": 400,
+            "align": "left"
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000000016",
+            "type": "text",
+            "x": -10,
+            "y": 30,
+            "w": 160,
+            "h": 1,
+            "fill": "#0f172a",
+            "opacity": 1,
+            "rotation": 0,
+            "text": "Pixora",
+            "size": 16,
+            "font": "Inter",
+            "weight": 400,
+            "align": "left",
+            "visible": false
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000000017",
+            "type": "rect",
+            "x": 0,
+            "y": 20,
+            "w": 450,
+            "h": 70,
+            "fill": "#0f172a",
+            "opacity": 1,
+            "rotation": 0
+          }
+        ]
+      },
+      {
+        "id": "10000000-0000-4000-8000-000000000020",
+        "bg": "#ffffff",
+        "elements": [
+          {
+            "id": "10000000-0000-4000-8000-000000000021",
+            "type": "text",
+            "x": -0.5,
+            "y": 30,
+            "w": 100,
+            "h": 70,
+            "fill": "#777777",
+            "opacity": 1,
+            "rotation": 0,
+            "text": "Pixora",
+            "size": 18.67,
+            "font": "Inter",
+            "weight": 700,
+            "align": "left"
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000000022",
+            "type": "text",
+            "x": 175,
+            "y": 30,
+            "w": 100,
+            "h": 45,
+            "fill": "#0f172a",
+            "opacity": 1,
+            "rotation": 0,
+            "text": "Été\n\n界",
+            "size": 20,
+            "font": "Inter",
+            "weight": 400,
+            "align": "left",
+            "textTransform": "uppercase",
+            "lineHeight": 1.3
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000000023",
+            "type": "text",
+            "x": 100,
+            "y": 30,
+            "w": 160,
+            "h": 22,
+            "fill": "#0f172a",
+            "opacity": 1,
+            "rotation": 0,
+            "text": "Fit text",
+            "size": 60,
+            "font": "Inter",
+            "weight": 400,
+            "align": "left",
+            "fitText": true
+          }
+        ]
+      }
+    ]
+  },
+  "expected": [
+    {
+      "code": "low_contrast",
+      "severity": "error",
+      "page_id": "10000000-0000-4000-8000-000000000010",
+      "page_index": 0,
+      "element_id": "10000000-0000-4000-8000-000000000013",
+      "message": "Text contrast is below the WCAG AA threshold.",
+      "metrics": {
+        "ratio": 1,
+        "threshold": 4.5,
+        "background": "#0f172a"
+      },
+      "suggested_fix": {
+        "op": "set_text_color",
+        "color": "#ffffff",
+        "element_id": "10000000-0000-4000-8000-000000000013"
+      }
+    },
+    {
+      "code": "low_contrast",
+      "severity": "error",
+      "page_id": "10000000-0000-4000-8000-000000000010",
+      "page_index": 0,
+      "element_id": "10000000-0000-4000-8000-000000000015",
+      "message": "Text contrast is below the WCAG AA threshold.",
+      "metrics": {
+        "ratio": 1,
+        "threshold": 4.5,
+        "background": "#ffffff"
+      },
+      "suggested_fix": {
+        "op": "set_text_color",
+        "color": "#0f172a",
+        "element_id": "10000000-0000-4000-8000-000000000015"
+      }
+    },
+    {
+      "code": "out_of_bounds",
+      "severity": "error",
+      "page_id": "10000000-0000-4000-8000-000000000010",
+      "page_index": 0,
+      "element_id": "10000000-0000-4000-8000-000000000015",
+      "message": "Layer extends beyond the canvas.",
+      "metrics": {
+        "x": -0.51,
+        "y": 20,
+        "width": 4,
+        "height": 20
+      },
+      "suggested_fix": {
+        "op": "move_element",
+        "x": 0,
+        "y": 20,
+        "element_id": "10000000-0000-4000-8000-000000000015"
+      }
+    },
+    {
+      "code": "out_of_bounds",
+      "severity": "error",
+      "page_id": "10000000-0000-4000-8000-000000000010",
+      "page_index": 0,
+      "element_id": "10000000-0000-4000-8000-000000000017",
+      "message": "Layer extends beyond the canvas.",
+      "metrics": {
+        "x": 0,
+        "y": 20,
+        "width": 450,
+        "height": 70
+      },
+      "suggested_fix": {
+        "op": "resize_element",
+        "width": 320,
+        "height": 70,
+        "element_id": "10000000-0000-4000-8000-000000000017"
+      }
+    },
+    {
+      "code": "text_clipped",
+      "severity": "warning",
+      "page_id": "10000000-0000-4000-8000-000000000010",
+      "page_index": 0,
+      "element_id": "10000000-0000-4000-8000-000000000013",
+      "message": "Wrapped text is taller than its layer.",
+      "metrics": {
+        "lines": 5,
+        "required_height": 93
+      },
+      "suggested_fix": {
+        "op": "resize_element",
+        "width": 92,
+        "height": 93,
+        "element_id": "10000000-0000-4000-8000-000000000013"
+      }
+    },
+    {
+      "code": "low_contrast",
+      "severity": "warning",
+      "page_id": "10000000-0000-4000-8000-000000000010",
+      "page_index": 0,
+      "element_id": "10000000-0000-4000-8000-000000000014",
+      "message": "Text contrast is below the WCAG AA threshold.",
+      "metrics": {
+        "ratio": 4.48,
+        "threshold": 4.5,
+        "background": "#ffffff"
+      },
+      "suggested_fix": {
+        "op": "set_text_color",
+        "color": "#0f172a",
+        "element_id": "10000000-0000-4000-8000-000000000014"
+      }
+    },
+    {
+      "code": "safe_margin",
+      "severity": "warning",
+      "page_id": "10000000-0000-4000-8000-000000000010",
+      "page_index": 0,
+      "element_id": "10000000-0000-4000-8000-000000000014",
+      "message": "Text is close to the canvas edge.",
+      "metrics": {
+        "margin": 16
+      },
+      "suggested_fix": {
+        "op": "move_element",
+        "x": 16,
+        "y": 154,
+        "element_id": "10000000-0000-4000-8000-000000000014"
+      }
+    },
+    {
+      "code": "safe_margin",
+      "severity": "warning",
+      "page_id": "10000000-0000-4000-8000-000000000020",
+      "page_index": 1,
+      "element_id": "10000000-0000-4000-8000-000000000021",
+      "message": "Text is close to the canvas edge.",
+      "metrics": {
+        "margin": 16
+      },
+      "suggested_fix": {
+        "op": "move_element",
+        "x": 16,
+        "y": 30,
+        "element_id": "10000000-0000-4000-8000-000000000021"
+      }
+    },
+    {
+      "code": "text_clipped",
+      "severity": "warning",
+      "page_id": "10000000-0000-4000-8000-000000000020",
+      "page_index": 1,
+      "element_id": "10000000-0000-4000-8000-000000000022",
+      "message": "Wrapped text is taller than its layer.",
+      "metrics": {
+        "lines": 3,
+        "required_height": 72
+      },
+      "suggested_fix": {
+        "op": "resize_element",
+        "width": 100,
+        "height": 72,
+        "element_id": "10000000-0000-4000-8000-000000000022"
+      }
+    }
+  ]
+}

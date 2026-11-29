@@ -1,0 +1,12 @@
+{
+  "templates": { "category": "Social" },
+  "create": { "template_id": "make-room-for-wonder", "title": "Agent draft", "width": 1100, "height": 1100 },
+  "patch": { "title": "Agent review draft" },
+  "target": { "page_index": 0, "element_index": 1 },
+  "command": { "op": "set_text", "text": "READY FOR REVIEW" },
+  "lint": { "page_index": 0, "errors": 0 },
+  "render": { "format": "png", "scale": 1 },
+  "share": { "role": "comment" },
+  "handoff": { "studio_path": "/?design=", "share_path": "/share/" },
+  "human": { "title": "Human-approved draft" }
+}

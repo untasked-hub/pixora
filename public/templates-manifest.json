@@ -1,0 +1,20 @@
+[
+  {"id":"make-room-for-wonder","name":"Make room for wonder","category":"Social","width":1080,"height":1080,"aspectRatio":1,"tags":["social"]},
+  {"id":"the-next-chapter","name":"The next chapter","category":"Presentation","width":1600,"height":900,"aspectRatio":1.7777777777777777,"tags":["presentation"]},
+  {"id":"slow-sunday","name":"Slow Sunday","category":"Poster","width":800,"height":1120,"aspectRatio":0.7142857142857143,"tags":["poster"]},
+  {"id":"good-things-ahead","name":"Good things ahead","category":"Social","width":1080,"height":1080,"aspectRatio":1,"tags":["social"]},
+  {"id":"gather-grow","name":"Gather & grow","category":"Invitation","width":900,"height":1200,"aspectRatio":0.75,"tags":["invitation"]},
+  {"id":"ideas-in-motion","name":"Ideas in motion","category":"Presentation","width":1600,"height":900,"aspectRatio":1.7777777777777777,"tags":["presentation"]},
+  {"id":"instagram-feed","name":"Instagram feed","category":"Social","width":1080,"height":1080,"aspectRatio":1,"tags":["social"]},
+  {"id":"instagram-story","name":"Instagram story","category":"Social","width":1080,"height":1920,"aspectRatio":0.5625,"tags":["social"]},
+  {"id":"x-post","name":"X post","category":"Social","width":1600,"height":900,"aspectRatio":1.7777777777777777,"tags":["social"]},
+  {"id":"linkedin-post","name":"LinkedIn post","category":"Social","width":1200,"height":627,"aspectRatio":1.9138755980861244,"tags":["social"]},
+  {"id":"facebook-post","name":"Facebook post","category":"Social","width":1200,"height":630,"aspectRatio":1.9047619047619047,"tags":["social"]},
+  {"id":"youtube-thumbnail","name":"YouTube thumbnail","category":"Social","width":1280,"height":720,"aspectRatio":1.7777777777777777,"tags":["social"]},
+  {"id":"pinterest-pin","name":"Pinterest pin","category":"Social","width":1000,"height":1500,"aspectRatio":0.6666666666666666,"tags":["social"]},
+  {"id":"weekend-sale","name":"Weekend sale","category":"Social","width":1080,"height":1920,"aspectRatio":0.5625,"tags":["social"]},
+  {"id":"launch-day","name":"Launch day","category":"Social","width":1080,"height":1350,"aspectRatio":0.8,"tags":["social"]},
+  {"id":"birthday-wishes","name":"Birthday wishes","category":"Invitation","width":900,"height":1200,"aspectRatio":0.75,"tags":["invitation"]},
+  {"id":"quarterly-review","name":"Quarterly review","category":"Presentation","width":1600,"height":900,"aspectRatio":1.7777777777777777,"tags":["presentation"]},
+  {"id":"coffee-menu","name":"Coffee menu","category":"Poster","width":800,"height":1120,"aspectRatio":0.7142857142857143,"tags":["poster"]}
+]

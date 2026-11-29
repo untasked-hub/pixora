@@ -1,0 +1,133 @@
+{
+  "document": {
+    "version": 2,
+    "name": "Sprint 3 parity",
+    "width": 320,
+    "height": 200,
+    "pages": [
+      {
+        "id": "10000000-0000-4000-8000-000000000001",
+        "bg": "#dfecff",
+        "bg2": "#ffffff",
+        "gradient": true,
+        "pattern": "dots",
+        "patternExport": true,
+        "elements": [
+          {
+            "id": "10000000-0000-4000-8000-000000000002",
+            "type": "rect",
+            "x": 30,
+            "y": 30,
+            "w": 160,
+            "h": 70,
+            "fill": "#13a89e",
+            "opacity": 1,
+            "rotation": 12,
+            "radius": 10,
+            "strokeWidth": 2
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000000003",
+            "type": "ellipse",
+            "x": 200,
+            "y": 30,
+            "w": 160,
+            "h": 70,
+            "fill": "#e85b32",
+            "opacity": 1,
+            "rotation": 0
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000000004",
+            "type": "text",
+            "x": 30,
+            "y": 30,
+            "w": 160,
+            "h": 70,
+            "fill": "#0f172a",
+            "opacity": 1,
+            "rotation": 0,
+            "text": "Pixora & <studio>\nPreview",
+            "size": 16,
+            "font": "Playfair Display",
+            "weight": 400,
+            "align": "left",
+            "letterSpacing": 1.1
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000000005",
+            "type": "text",
+            "x": 30,
+            "y": 30,
+            "w": 160,
+            "h": 70,
+            "fill": "#0f172a",
+            "opacity": 1,
+            "rotation": 0,
+            "text": "hidden layer",
+            "size": 16,
+            "font": "Inter",
+            "weight": 400,
+            "align": "left",
+            "visible": false
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000000006",
+            "type": "sticker",
+            "x": 30,
+            "y": 30,
+            "w": 70,
+            "h": 70,
+            "fill": "#0f172a",
+            "opacity": 1,
+            "rotation": 0,
+            "iconId": "star",
+            "shadow": true
+          }
+        ]
+      },
+      {
+        "id": "10000000-0000-4000-8000-000000000007",
+        "bg": "#ffffff",
+        "elements": [
+          {
+            "id": "10000000-0000-4000-8000-000000000008",
+            "type": "text",
+            "x": 30,
+            "y": 30,
+            "w": 160,
+            "h": 70,
+            "fill": "#0f172a",
+            "opacity": 1,
+            "rotation": 0,
+            "text": "Second page",
+            "size": 16,
+            "font": "Inter",
+            "weight": 400,
+            "align": "left"
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "viewBox": "0 0 320 200",
+    "includes": [
+      "linearGradient",
+      "pattern",
+      "<ellipse",
+      "fill=\"#13a89e\"",
+      "Pixora &amp; &lt;studio&gt;",
+      "Preview",
+      "<path"
+    ],
+    "excludes": [
+      "hidden layer",
+      "Second page"
+    ],
+    "scaled": [
+      640,
+      400
+    ]
+  }
+}

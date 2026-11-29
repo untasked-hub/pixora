@@ -1,0 +1,5574 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Pixora API",
+    "version": "1.0.0",
+    "description": "Create, organize, style, and render Pixora designs. Design creation, commands, and render requests support retry-safe idempotency keys."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "The Pixora origin serving this specification."
+    }
+  ],
+  "paths": {
+    "/api/v1/openapi.json": {
+      "get": {
+        "operationId": "getOpenApi",
+        "summary": "Get this OpenAPI document",
+        "responses": {
+          "200": {
+            "description": "OpenAPI 3.1 document",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/v1/templates": {
+      "get": {
+        "operationId": "listTemplates",
+        "summary": "List the 18 built-in templates",
+        "description": "Guests can list templates. When a Bearer token is supplied, it must be valid and have templates:read or the wildcard ability (*).",
+        "security": [
+          {},
+          {
+            "bearerToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stable template catalog",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Template"
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid Bearer token is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient token scope or resource access.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-token-abilities": [
+          "templates:read"
+        ]
+      }
+    },
+    "/api/v1/designs": {
+      "post": {
+        "operationId": "createDesign",
+        "summary": "Create a design draft",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDesign"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "New draft",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Design"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Revision ETag for this response.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^\"rev-[0-9]+\"$",
+                  "example": "\"rev-1\""
+                }
+              },
+              "Idempotency-Replayed": {
+                "description": "Present with value true on an idempotent replay.",
+                "schema": {
+                  "const": "true"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid Bearer token is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient token scope or resource access.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource could not be found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The idempotency key was reused with a different payload, or the target layer is locked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-token-abilities": [
+          "designs:write"
+        ],
+        "description": "Bearer tokens require designs:write or *."
+      },
+      "get": {
+        "operationId": "listDesigns",
+        "summary": "List owned designs",
+        "description": "Bearer tokens require designs:read or *.",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "x-token-abilities": [
+          "designs:read"
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "description": "Case-insensitive title substring."
+          },
+          {
+            "name": "folder_id",
+            "in": "query",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "const": "unfiled"
+                }
+              ]
+            },
+            "description": "Filter to a folder or use unfiled for designs without a folder."
+          },
+          {
+            "name": "trashed",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Return only trashed designs when true."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Design"
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid Bearer token is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient token scope or resource access.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/designs/{design}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/DesignId"
+        }
+      ],
+      "get": {
+        "operationId": "getDesign",
+        "summary": "Read a design owned by the token holder",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Owned design",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Design"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Revision ETag for this response.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^\"rev-[0-9]+\"$",
+                  "example": "\"rev-1\""
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid Bearer token is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient token scope or resource access.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource could not be found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-token-abilities": [
+          "designs:read"
+        ],
+        "description": "Bearer tokens require designs:read or *."
+      },
+      "patch": {
+        "operationId": "patchDesign",
+        "summary": "Rename, move, or replace the document of a design",
+        "description": "Bearer tokens require designs:write or *.",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "x-token-abilities": [
+          "designs:write"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchDesign"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Design"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Revision ETag for this response.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^\"rev-[0-9]+\"$",
+                  "example": "\"rev-1\""
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid Bearer token is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient token scope or resource access.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource could not be found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "trashDesign",
+        "summary": "Move a design to Trash",
+        "description": "Bearer tokens require designs:write or *.",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "x-token-abilities": [
+          "designs:write"
+        ],
+        "responses": {
+          "204": {
+            "description": "Resource deleted"
+          },
+          "401": {
+            "description": "A valid Bearer token is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient token scope or resource access.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource could not be found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/designs/{design}/commands": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/DesignId"
+        }
+      ],
+      "post": {
+        "operationId": "applyDesignCommand",
+        "summary": "Apply a command to a design",
+        "description": "Requires designs:write and the current ETag. Set text, move or resize a layer, change text color, or apply an owned Brand Kit. Use page_id to disambiguate element IDs reused across pages. Brand Kits use the first color for backgrounds, the second for accents and the third for text if it meets 4.5:1 contrast. Text of at least 32 px gets the heading font. Locked layers keep their styling.",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DesignCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated design",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CommandResult"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Revision ETag for this response.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^\"rev-[0-9]+\"$",
+                  "example": "\"rev-1\""
+                }
+              },
+              "Idempotency-Replayed": {
+                "description": "Present with value true on an idempotent replay.",
+                "schema": {
+                  "const": "true"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid Bearer token is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient token scope or resource access.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource could not be found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The idempotency key was reused with a different payload, or the target layer is locked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Stale revision. Fetch the current design and retry with current_etag.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaleError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "The If-Match header is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-token-abilities": [
+          "designs:write"
+        ]
+      }
+    },
+    "/api/v1/designs/{design}/lint": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/DesignId"
+        }
+      ],
+      "get": {
+        "operationId": "lintDesign",
+        "summary": "Lint a design",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "x-token-abilities": [
+          "designs:read"
+        ],
+        "responses": {
+          "200": {
+            "description": "Lint issues and severity counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/LintResult"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Valid Bearer token required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient scope or resource access",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page_index",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Zero-based page index. Omit to lint every page."
+          }
+        ]
+      }
+    },
+    "/api/v1/designs/{design}/renders": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/DesignId"
+        }
+      ],
+      "post": {
+        "operationId": "createRenderJob",
+        "summary": "Queue a PNG, JPEG, WebP, PDF, or SVG render",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "x-token-abilities": [
+          "designs:read"
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted for rendering. Poll Location for current status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/RenderJob"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "Relative URL of the render status endpoint.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Idempotency-Replayed": {
+                "description": "True when the original accepted response was replayed.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Valid Bearer token required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient scope or resource access",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRenderJob"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listRenderJobs",
+        "summary": "List up to 50 recent jobs for this design",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "x-token-abilities": [
+          "designs:read"
+        ],
+        "responses": {
+          "200": {
+            "description": "Recent render jobs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/RenderJob"
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Valid Bearer token required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient scope or resource access",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/renders/{renderJob}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/RenderJobId"
+        }
+      ],
+      "get": {
+        "operationId": "getRenderJob",
+        "summary": "Read current render status",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "x-token-abilities": [
+          "designs:read"
+        ],
+        "responses": {
+          "200": {
+            "description": "Render status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/RenderJob"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Valid Bearer token required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient scope or resource access",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/renders/{renderJob}/artifact": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/RenderJobId"
+        }
+      ],
+      "get": {
+        "operationId": "downloadRenderArtifact",
+        "summary": "Get the render artifact",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "x-token-abilities": [
+          "designs:read"
+        ],
+        "responses": {
+          "200": {
+            "description": "Rendered image or PDF",
+            "headers": {
+              "ETag": {
+                "description": "Quoted SHA-256 of the artifact.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "Private cache for 3600 seconds.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Disposition": {
+                "description": "Inline disposition with design, revision, page and format in the filename.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/svg+xml": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "If-None-Match matched the artifact ETag."
+          },
+          "401": {
+            "description": "Valid Bearer token required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient scope or resource access",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The job has no completed artifact.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenderNotReady"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/designs/{design}/restore": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/DesignId"
+        }
+      ],
+      "post": {
+        "operationId": "restoreDesign",
+        "summary": "Restore a trashed design",
+        "description": "Bearer tokens require designs:write or *.",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "x-token-abilities": [
+          "designs:write"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Design"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Revision ETag for this response.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^\"rev-[0-9]+\"$",
+                  "example": "\"rev-1\""
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid Bearer token is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient token scope or resource access.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource could not be found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assets": {
+      "get": {
+        "operationId": "listAssets",
+        "summary": "List owned Media Library images",
+        "description": "Bearer tokens require designs:read or *.",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "x-token-abilities": [
+          "designs:read"
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 160
+            },
+            "description": "Case-insensitive image name or ID substring."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Asset"
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid Bearer token is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient token scope or resource access.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assets/{asset}": {
+      "parameters": [
+        {
+          "name": "asset",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,120}$"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getAsset",
+        "summary": "Read an owned library image",
+        "description": "Bearer tokens require designs:read or *.",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "x-token-abilities": [
+          "designs:read"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Asset"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid Bearer token is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient token scope or resource access.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource could not be found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "renameAsset",
+        "summary": "Rename a library image",
+        "description": "Bearer tokens require designs:write or *.",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "x-token-abilities": [
+          "designs:write"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameAsset"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Asset"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid Bearer token is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient token scope or resource access.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource could not be found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteAsset",
+        "summary": "Remove a library image while preserving design references",
+        "description": "Bearer tokens require designs:write or *.",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "x-token-abilities": [
+          "designs:write"
+        ],
+        "responses": {
+          "204": {
+            "description": "Resource deleted"
+          },
+          "401": {
+            "description": "A valid Bearer token is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient token scope or resource access.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource could not be found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/folders": {
+      "get": {
+        "operationId": "listFolders",
+        "summary": "List owned folders with active design counts",
+        "description": "Bearer tokens require designs:read or *.",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "x-token-abilities": [
+          "designs:read"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/DesignFolder"
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid Bearer token is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient token scope or resource access.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createFolder",
+        "summary": "Create a design folder",
+        "description": "Bearer tokens require designs:write or *.",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "x-token-abilities": [
+          "designs:write"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFolder"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Resource created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DesignFolder"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid Bearer token is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient token scope or resource access.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/folders/{folder}": {
+      "parameters": [
+        {
+          "name": "folder",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "patch": {
+        "operationId": "patchFolder",
+        "summary": "Rename or recolor a design folder",
+        "description": "Bearer tokens require designs:write or *.",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "x-token-abilities": [
+          "designs:write"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchFolder"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DesignFolder"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid Bearer token is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient token scope or resource access.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource could not be found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteFolder",
+        "summary": "Delete a folder and move its designs to Unfiled",
+        "description": "Bearer tokens require designs:write or *.",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "x-token-abilities": [
+          "designs:write"
+        ],
+        "responses": {
+          "204": {
+            "description": "Resource deleted"
+          },
+          "401": {
+            "description": "A valid Bearer token is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient token scope or resource access.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource could not be found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/brand-kits": {
+      "get": {
+        "operationId": "listBrandKits",
+        "summary": "List owned Brand Kits",
+        "description": "Bearer tokens require designs:read or *.",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "x-token-abilities": [
+          "designs:read"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/BrandKit"
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid Bearer token is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient token scope or resource access.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createBrandKit",
+        "summary": "Create a Brand Kit",
+        "description": "Bearer tokens require designs:write or *.",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "x-token-abilities": [
+          "designs:write"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBrandKit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Resource created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/BrandKit"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid Bearer token is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient token scope or resource access.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/brand-kits/{brandKit}": {
+      "parameters": [
+        {
+          "name": "brandKit",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getBrandKit",
+        "summary": "Read an owned Brand Kit",
+        "description": "Bearer tokens require designs:read or *.",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "x-token-abilities": [
+          "designs:read"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/BrandKit"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid Bearer token is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient token scope or resource access.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource could not be found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "patchBrandKit",
+        "summary": "Edit a Brand Kit",
+        "description": "Bearer tokens require designs:write or *.",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "x-token-abilities": [
+          "designs:write"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchBrandKit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/BrandKit"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid Bearer token is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient token scope or resource access.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource could not be found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteBrandKit",
+        "summary": "Delete a Brand Kit",
+        "description": "Bearer tokens require designs:write or *.",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "x-token-abilities": [
+          "designs:write"
+        ],
+        "responses": {
+          "204": {
+            "description": "Resource deleted"
+          },
+          "401": {
+            "description": "A valid Bearer token is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient token scope or resource access.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource could not be found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/designs/{design}/share-links": {
+      "get": {
+        "operationId": "listShareLinks",
+        "summary": "List share links",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "design",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List share links",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "share_links": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ShareLink"
+                      }
+                    }
+                  },
+                  "required": [
+                    "share_links"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer token required."
+          },
+          "403": {
+            "description": "Insufficient ability."
+          },
+          "404": {
+            "description": "Design or resource unavailable."
+          }
+        },
+        "x-token-abilities": [
+          "designs:read"
+        ]
+      },
+      "post": {
+        "operationId": "createShareLink",
+        "summary": "Create a scoped share link",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "design",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Create a scoped share link",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "share_link": {
+                      "$ref": "#/components/schemas/ShareLink"
+                    },
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    }
+                  },
+                  "required": [
+                    "share_link",
+                    "url"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer token required."
+          },
+          "403": {
+            "description": "Insufficient ability."
+          },
+          "404": {
+            "description": "Design or resource unavailable."
+          },
+          "422": {
+            "description": "Validation failed."
+          }
+        },
+        "x-token-abilities": [
+          "designs:write"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateShareLink"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/designs/{design}/share-links/{link}": {
+      "patch": {
+        "operationId": "updateShareLink",
+        "summary": "Update share link settings",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "design",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "link",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Update share link settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "share_link": {
+                      "$ref": "#/components/schemas/ShareLink"
+                    }
+                  },
+                  "required": [
+                    "share_link"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer token required."
+          },
+          "403": {
+            "description": "Insufficient ability."
+          },
+          "404": {
+            "description": "Design or resource unavailable."
+          },
+          "422": {
+            "description": "Validation failed."
+          }
+        },
+        "x-token-abilities": [
+          "designs:write"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateShareLink"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "revokeShareLink",
+        "summary": "Revoke a share link",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "design",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "link",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Revoke a share link"
+          },
+          "401": {
+            "description": "Bearer token required."
+          },
+          "403": {
+            "description": "Insufficient ability."
+          },
+          "404": {
+            "description": "Design or resource unavailable."
+          }
+        },
+        "x-token-abilities": [
+          "designs:write"
+        ]
+      }
+    },
+    "/api/v1/designs/{design}/comments": {
+      "get": {
+        "operationId": "listDesignComments",
+        "summary": "List comments by page and thread status",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "design",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page_index",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "open",
+                "resolved"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List comments by page and thread status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "comments": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/DesignComment"
+                      }
+                    }
+                  },
+                  "required": [
+                    "comments"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer token required."
+          },
+          "403": {
+            "description": "Insufficient ability."
+          },
+          "404": {
+            "description": "Design or resource unavailable."
+          },
+          "422": {
+            "description": "Validation failed."
+          }
+        },
+        "x-token-abilities": [
+          "designs:read"
+        ]
+      },
+      "post": {
+        "operationId": "createDesignComment",
+        "summary": "Create a comment or reply",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "design",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Create a comment or reply",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "comment": {
+                      "$ref": "#/components/schemas/DesignComment"
+                    }
+                  },
+                  "required": [
+                    "comment"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer token required."
+          },
+          "403": {
+            "description": "Insufficient ability."
+          },
+          "404": {
+            "description": "Design or resource unavailable."
+          },
+          "422": {
+            "description": "Validation failed."
+          }
+        },
+        "x-token-abilities": [
+          "designs:write"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDesignComment"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/designs/{design}/comments/{comment}": {
+      "patch": {
+        "operationId": "updateDesignComment",
+        "summary": "Edit a comment or change thread resolution",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "design",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "comment",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Edit a comment or change thread resolution",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "comment": {
+                      "$ref": "#/components/schemas/DesignComment"
+                    }
+                  },
+                  "required": [
+                    "comment"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer token required."
+          },
+          "403": {
+            "description": "Insufficient ability."
+          },
+          "404": {
+            "description": "Design or resource unavailable."
+          },
+          "422": {
+            "description": "Validation failed."
+          }
+        },
+        "x-token-abilities": [
+          "designs:write"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDesignComment"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteDesignComment",
+        "summary": "Delete a comment and its replies",
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "design",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "comment",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Delete a comment and its replies"
+          },
+          "401": {
+            "description": "Bearer token required."
+          },
+          "403": {
+            "description": "Insufficient ability."
+          },
+          "404": {
+            "description": "Design or resource unavailable."
+          }
+        },
+        "x-token-abilities": [
+          "designs:write"
+        ]
+      }
+    },
+    "/studio-api/designs/{id}/share-links": {
+      "get": {
+        "operationId": "studioListShareLinks",
+        "summary": "List share links",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List share links",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "share_links": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ShareLink"
+                      }
+                    }
+                  },
+                  "required": [
+                    "share_links"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Design or resource unavailable."
+          },
+          "429": {
+            "description": "Rate limit exceeded."
+          }
+        }
+      },
+      "post": {
+        "operationId": "studioCreateShareLink",
+        "summary": "Create a scoped share link",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Create a scoped share link",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "share_link": {
+                      "$ref": "#/components/schemas/ShareLink"
+                    },
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    }
+                  },
+                  "required": [
+                    "share_link",
+                    "url"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Design or resource unavailable."
+          },
+          "422": {
+            "description": "Validation failed."
+          },
+          "429": {
+            "description": "Rate limit exceeded."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateShareLink"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/studio-api/designs/{id}/share-links/{link}": {
+      "patch": {
+        "operationId": "studioUpdateShareLink",
+        "summary": "Update share link settings",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "link",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Update share link settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "share_link": {
+                      "$ref": "#/components/schemas/ShareLink"
+                    }
+                  },
+                  "required": [
+                    "share_link"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Design or resource unavailable."
+          },
+          "422": {
+            "description": "Validation failed."
+          },
+          "429": {
+            "description": "Rate limit exceeded."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateShareLink"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "studioRevokeShareLink",
+        "summary": "Revoke a share link",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "link",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Revoke a share link"
+          },
+          "404": {
+            "description": "Design or resource unavailable."
+          },
+          "429": {
+            "description": "Rate limit exceeded."
+          }
+        }
+      }
+    },
+    "/studio-api/designs/{id}/comments": {
+      "get": {
+        "operationId": "studioListDesignComments",
+        "summary": "List comments by page and thread status",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page_index",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "open",
+                "resolved"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List comments by page and thread status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "comments": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/DesignComment"
+                      }
+                    }
+                  },
+                  "required": [
+                    "comments"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Design or resource unavailable."
+          },
+          "422": {
+            "description": "Validation failed."
+          },
+          "429": {
+            "description": "Rate limit exceeded."
+          }
+        }
+      },
+      "post": {
+        "operationId": "studioCreateDesignComment",
+        "summary": "Create a comment or reply",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Create a comment or reply",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "comment": {
+                      "$ref": "#/components/schemas/DesignComment"
+                    }
+                  },
+                  "required": [
+                    "comment"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Design or resource unavailable."
+          },
+          "422": {
+            "description": "Validation failed."
+          },
+          "429": {
+            "description": "Rate limit exceeded."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDesignComment"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/studio-api/designs/{id}/comments/{comment}": {
+      "patch": {
+        "operationId": "studioUpdateDesignComment",
+        "summary": "Edit a comment or change thread resolution",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "comment",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Edit a comment or change thread resolution",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "comment": {
+                      "$ref": "#/components/schemas/DesignComment"
+                    }
+                  },
+                  "required": [
+                    "comment"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Design or resource unavailable."
+          },
+          "422": {
+            "description": "Validation failed."
+          },
+          "429": {
+            "description": "Rate limit exceeded."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDesignComment"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "studioDeleteDesignComment",
+        "summary": "Delete a comment and its replies",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "comment",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Delete a comment and its replies"
+          },
+          "404": {
+            "description": "Design or resource unavailable."
+          },
+          "429": {
+            "description": "Rate limit exceeded."
+          }
+        }
+      }
+    },
+    "/studio-api/shared/{token}": {
+      "get": {
+        "operationId": "getSharedDesign",
+        "summary": "Read a shared design and record a view",
+        "security": [],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{40,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read a shared design and record a view",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "document": {
+                      "$ref": "#/components/schemas/Document"
+                    },
+                    "assets": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "share_link": {
+                      "$ref": "#/components/schemas/SharedLinkMetadata"
+                    },
+                    "comments": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/DesignComment"
+                      }
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "document",
+                    "assets",
+                    "share_link",
+                    "comments"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Link unavailable."
+          },
+          "410": {
+            "description": "This share link has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded."
+          }
+        }
+      }
+    },
+    "/studio-api/shared/{token}/remix": {
+      "post": {
+        "operationId": "remixSharedDesign",
+        "summary": "Copy a shared design into the current library",
+        "security": [],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{40,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Copy a shared design into the current library",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "document": {
+                      "$ref": "#/components/schemas/Document"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "revision",
+                    "document"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Link role does not permit this action."
+          },
+          "404": {
+            "description": "Link unavailable."
+          },
+          "410": {
+            "description": "This share link has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed."
+          },
+          "429": {
+            "description": "Rate limit exceeded."
+          }
+        }
+      }
+    },
+    "/studio-api/shared/{token}/comments": {
+      "get": {
+        "operationId": "listSharedComments",
+        "summary": "List shared comments",
+        "security": [],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{40,64}$"
+            }
+          },
+          {
+            "name": "page_index",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "open",
+                "resolved"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List shared comments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "comments": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/DesignComment"
+                      }
+                    }
+                  },
+                  "required": [
+                    "comments"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Link unavailable."
+          },
+          "410": {
+            "description": "This share link has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed."
+          },
+          "429": {
+            "description": "Rate limit exceeded."
+          }
+        }
+      },
+      "post": {
+        "operationId": "createSharedComment",
+        "summary": "Create a shared comment or reply",
+        "security": [],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{40,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Create a shared comment or reply",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "comment": {
+                      "$ref": "#/components/schemas/DesignComment"
+                    }
+                  },
+                  "required": [
+                    "comment"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Link role does not permit this action."
+          },
+          "404": {
+            "description": "Link unavailable."
+          },
+          "410": {
+            "description": "This share link has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed."
+          },
+          "429": {
+            "description": "Rate limit exceeded."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDesignComment"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/studio-api/shared/{token}/comments/{comment}": {
+      "patch": {
+        "operationId": "resolveSharedComment",
+        "summary": "Resolve or reopen a shared thread",
+        "security": [],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{40,64}$"
+            }
+          },
+          {
+            "name": "comment",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resolve or reopen a shared thread",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "comment": {
+                      "$ref": "#/components/schemas/DesignComment"
+                    }
+                  },
+                  "required": [
+                    "comment"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Link role does not permit this action."
+          },
+          "404": {
+            "description": "Link unavailable."
+          },
+          "410": {
+            "description": "This share link has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed."
+          },
+          "429": {
+            "description": "Rate limit exceeded."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveDesignComment"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/share/{token}": {
+      "get": {
+        "operationId": "openSharedDesignPage",
+        "summary": "Open the shared design in Studio",
+        "security": [],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{40,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Shared Studio HTML",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Sanctum personal access token. Abilities are templates:read, designs:read, designs:write, and * (all)."
+      }
+    },
+    "parameters": {
+      "DesignId": {
+        "name": "design",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "IfMatch": {
+        "name": "If-Match",
+        "in": "header",
+        "required": true,
+        "description": "Current revision. The server accepts \"rev-<n>\", rev-<n>, or \"<n>\". Successful idempotent retries replay before checking this header.",
+        "schema": {
+          "type": "string",
+          "examples": [
+            "\"rev-1\"",
+            "rev-1",
+            "\"1\""
+          ]
+        }
+      },
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "description": "Optional. Scoped to the user and endpoint, including the target design for commands. Same payload replays the original result. A changed payload gives 409.",
+        "schema": {
+          "type": "string",
+          "pattern": "^[!-~]{1,255}$"
+        }
+      },
+      "RenderJobId": {
+        "name": "renderJob",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+        }
+      }
+    },
+    "schemas": {
+      "Element": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "rect",
+              "ellipse",
+              "image",
+              "sticker"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Trimmed layer name. A blank or omitted name defaults to the layer type and its one-based position."
+          },
+          "visible": {
+            "type": "boolean",
+            "default": true
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "w": {
+            "type": "number"
+          },
+          "h": {
+            "type": "number"
+          },
+          "rotation": {
+            "type": "number"
+          },
+          "opacity": {
+            "type": "number"
+          },
+          "size": {
+            "type": "number"
+          },
+          "radius": {
+            "type": "number"
+          },
+          "letterSpacing": {
+            "type": "number"
+          },
+          "lineHeight": {
+            "type": "number"
+          },
+          "cropX": {
+            "type": "number"
+          },
+          "cropY": {
+            "type": "number"
+          },
+          "cropW": {
+            "type": "number"
+          },
+          "cropH": {
+            "type": "number"
+          },
+          "shadowBlur": {
+            "type": "number"
+          },
+          "shadowOffsetX": {
+            "type": "number"
+          },
+          "shadowOffsetY": {
+            "type": "number"
+          },
+          "strokeWidth": {
+            "type": "number"
+          },
+          "fill": {
+            "type": "string",
+            "pattern": "^#[a-fA-F0-9]{6}$"
+          },
+          "shadowColor": {
+            "type": "string",
+            "pattern": "^#[a-fA-F0-9]{6}$"
+          },
+          "strokeColor": {
+            "type": "string",
+            "pattern": "^#[a-fA-F0-9]{6}$"
+          },
+          "shadow": {
+            "type": "boolean"
+          },
+          "fitText": {
+            "type": "boolean"
+          },
+          "flipX": {
+            "type": "boolean"
+          },
+          "flipY": {
+            "type": "boolean"
+          },
+          "font": {
+            "type": "string"
+          },
+          "align": {
+            "type": "string"
+          },
+          "textTransform": {
+            "type": "string"
+          },
+          "fileId": {
+            "type": "string"
+          },
+          "iconId": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "weight": {
+            "type": "integer",
+            "enum": [
+              400,
+              700
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "x",
+          "y",
+          "w",
+          "h",
+          "rotation",
+          "opacity",
+          "fill"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "text"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "text",
+                "size",
+                "font",
+                "align",
+                "weight"
+              ],
+              "properties": {
+                "text": {
+                  "$ref": "#/components/schemas/Element/properties/text"
+                },
+                "size": {
+                  "$ref": "#/components/schemas/Element/properties/size"
+                },
+                "font": {
+                  "$ref": "#/components/schemas/Element/properties/font"
+                },
+                "align": {
+                  "$ref": "#/components/schemas/Element/properties/align"
+                },
+                "weight": {
+                  "$ref": "#/components/schemas/Element/properties/weight"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "image"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "fileId"
+              ],
+              "properties": {
+                "fileId": {
+                  "$ref": "#/components/schemas/Element/properties/fileId"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "sticker"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "iconId"
+              ],
+              "properties": {
+                "iconId": {
+                  "$ref": "#/components/schemas/Element/properties/iconId"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "Page": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bg": {
+            "type": "string",
+            "pattern": "^#[a-fA-F0-9]{6}$"
+          },
+          "bg2": {
+            "type": "string",
+            "pattern": "^#[a-fA-F0-9]{6}$"
+          },
+          "gradient": {
+            "type": "boolean"
+          },
+          "pattern": {
+            "type": "string",
+            "enum": [
+              "none",
+              "dots",
+              "grid",
+              "blueprint",
+              "diagonal",
+              "crosshatch",
+              "waves"
+            ]
+          },
+          "patternColor": {
+            "type": "string",
+            "pattern": "^#[a-fA-F0-9]{6}$"
+          },
+          "patternOpacity": {
+            "type": "number",
+            "minimum": 0.02,
+            "maximum": 1
+          },
+          "patternScale": {
+            "type": "integer",
+            "minimum": 12,
+            "maximum": 160
+          },
+          "patternExport": {
+            "type": "boolean"
+          },
+          "elements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Element"
+            },
+            "maxItems": 200
+          }
+        },
+        "required": [
+          "id",
+          "bg",
+          "elements"
+        ],
+        "additionalProperties": false
+      },
+      "Document": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ],
+            "description": "Omission means legacy v1. Responses use canonical v2."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 4096
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 4096
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Page"
+            },
+            "minItems": 1,
+            "maxItems": 30
+          }
+        },
+        "required": [
+          "width",
+          "height",
+          "pages"
+        ],
+        "additionalProperties": false
+      },
+      "Design": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "document": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Document"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "const": 2
+                  }
+                },
+                "required": [
+                  "name",
+                  "version"
+                ]
+              }
+            ]
+          },
+          "folder_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deleted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "studio_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Owner handoff URL in Pixora Studio."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "revision",
+          "document",
+          "folder_id",
+          "deleted_at",
+          "studio_url",
+          "updated_at"
+        ]
+      },
+      "Template": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "category": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "aspectRatio": {
+            "type": "number"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "category",
+          "width",
+          "height",
+          "aspectRatio",
+          "tags"
+        ]
+      },
+      "CreateDesign": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "template_id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 100,
+                "maximum": 4096
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 100,
+                "maximum": 4096
+              }
+            },
+            "required": [
+              "template_id"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "document": {
+                "$ref": "#/components/schemas/Document"
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 100,
+                "maximum": 4096
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 100,
+                "maximum": 4096
+              }
+            },
+            "required": [
+              "title",
+              "document"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "SetText": {
+        "type": "object",
+        "properties": {
+          "op": {
+            "const": "set_text"
+          },
+          "page_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "element_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 10000
+          }
+        },
+        "required": [
+          "op",
+          "page_id",
+          "element_id",
+          "text"
+        ]
+      },
+      "CommandResult": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Design"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "applied": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "op": {
+                        "const": "set_text"
+                      },
+                      "page_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "element_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "op",
+                      "page_id",
+                      "element_id"
+                    ]
+                  },
+                  {
+                    "$ref": "#/components/schemas/LintFix"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ApplyBrandKit"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "applied"
+            ]
+          }
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "fields": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "StaleError": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "stale_revision"
+              },
+              "message": {
+                "type": "string"
+              },
+              "current_revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "current_etag": {
+                "type": "string",
+                "pattern": "^\"rev-[0-9]+\"$",
+                "example": "\"rev-1\""
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "current_revision",
+              "current_etag"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "MoveElement": {
+        "type": "object",
+        "properties": {
+          "op": {
+            "const": "move_element"
+          },
+          "element_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "page_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "x": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "y": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 10000
+          }
+        },
+        "required": [
+          "op",
+          "element_id",
+          "x",
+          "y"
+        ]
+      },
+      "ResizeElement": {
+        "type": "object",
+        "properties": {
+          "op": {
+            "const": "resize_element"
+          },
+          "element_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "page_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "width": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "height": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10000
+          }
+        },
+        "required": [
+          "op",
+          "element_id",
+          "width",
+          "height"
+        ]
+      },
+      "SetTextColor": {
+        "type": "object",
+        "properties": {
+          "op": {
+            "const": "set_text_color"
+          },
+          "element_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "page_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          }
+        },
+        "required": [
+          "op",
+          "element_id",
+          "color"
+        ]
+      },
+      "LintFix": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/MoveElement"
+          },
+          {
+            "$ref": "#/components/schemas/ResizeElement"
+          },
+          {
+            "$ref": "#/components/schemas/SetTextColor"
+          }
+        ]
+      },
+      "DesignCommand": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SetText"
+          },
+          {
+            "$ref": "#/components/schemas/MoveElement"
+          },
+          {
+            "$ref": "#/components/schemas/ResizeElement"
+          },
+          {
+            "$ref": "#/components/schemas/SetTextColor"
+          },
+          {
+            "$ref": "#/components/schemas/ApplyBrandKit"
+          }
+        ]
+      },
+      "LintIssue": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "enum": [
+              "low_contrast",
+              "text_clipped",
+              "out_of_bounds",
+              "safe_margin"
+            ]
+          },
+          "severity": {
+            "enum": [
+              "error",
+              "warning"
+            ]
+          },
+          "page_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "page_index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "element_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "message": {
+            "type": "string"
+          },
+          "metrics": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "number",
+                "string"
+              ]
+            }
+          },
+          "suggested_fix": {
+            "$ref": "#/components/schemas/LintFix"
+          }
+        },
+        "required": [
+          "code",
+          "severity",
+          "page_id",
+          "page_index",
+          "element_id",
+          "message",
+          "metrics",
+          "suggested_fix"
+        ]
+      },
+      "LintResult": {
+        "type": "object",
+        "properties": {
+          "design_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "errors": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "warnings": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "total",
+              "errors",
+              "warnings"
+            ]
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LintIssue"
+            }
+          }
+        },
+        "required": [
+          "design_id",
+          "revision",
+          "summary",
+          "issues"
+        ]
+      },
+      "CreateRenderJob": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "png",
+              "jpeg",
+              "webp",
+              "pdf",
+              "svg"
+            ],
+            "default": "png"
+          },
+          "page_index": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Zero-based page index. Defaults to page 0 for images. Omit for a PDF containing all pages."
+          },
+          "scale": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3,
+            "default": 1,
+            "description": "Raster scale, capped proportionally at 4096 pixels on the longest edge. SVG uses the document dimensions. PDF scale controls raster resolution while preserving physical page size."
+          },
+          "quality": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 90,
+            "description": "Encoding quality for JPEG and WebP."
+          },
+          "transparent": {
+            "type": "boolean",
+            "default": false,
+            "description": "Omit the page background fill in PNG, WebP and SVG. Exportable patterns remain visible."
+          }
+        }
+      },
+      "RenderJob": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+          },
+          "design_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "design_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "png",
+              "jpeg",
+              "webp",
+              "pdf",
+              "svg"
+            ]
+          },
+          "page_index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "scale": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3,
+            "default": 1,
+            "description": "Raster scale, capped proportionally at 4096 pixels on the longest edge. SVG uses the document dimensions. PDF scale controls raster resolution while preserving physical page size."
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "processing",
+              "succeeded",
+              "failed"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "started_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "content_type": {
+            "enum": [
+              "image/png",
+              "image/svg+xml",
+              "image/jpeg",
+              "image/webp",
+              "application/pdf",
+              null
+            ]
+          },
+          "byte_size": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "width": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "height": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "error_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "error_message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "download_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri-reference"
+          }
+        },
+        "required": [
+          "id",
+          "design_id",
+          "design_revision",
+          "format",
+          "page_index",
+          "scale",
+          "status",
+          "created_at",
+          "updated_at",
+          "started_at",
+          "finished_at",
+          "content_type",
+          "byte_size",
+          "width",
+          "height",
+          "sha256",
+          "error_code",
+          "error_message",
+          "download_url"
+        ]
+      },
+      "RenderNotReady": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "render_not_ready"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "Asset": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,120}$"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mime_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "byte_size": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "url": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "Studio asset proxy URL."
+          },
+          "usage_count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Number of active designs referencing this asset."
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "mime_type",
+          "byte_size",
+          "width",
+          "height",
+          "url",
+          "usage_count",
+          "created_at"
+        ]
+      },
+      "RenameAsset": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "DesignFolder": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 24
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "designs_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "color",
+          "designs_count"
+        ]
+      },
+      "CreateFolder": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 24
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "PatchFolder": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 24
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "PatchDesign": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "folder_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "document": {
+            "$ref": "#/components/schemas/Document"
+          }
+        },
+        "additionalProperties": false
+      },
+      "BrandFont": {
+        "type": "string",
+        "enum": [
+          "Inter",
+          "DM Sans",
+          "Space Grotesk",
+          "Playfair Display",
+          "Lora",
+          "JetBrains Mono",
+          "Arial",
+          "Georgia",
+          "Verdana",
+          "monospace"
+        ]
+      },
+      "BrandKit": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "colors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "hex": {
+                  "type": "string",
+                  "pattern": "^#[0-9A-Fa-f]{6}$"
+                }
+              },
+              "required": [
+                "name",
+                "hex"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 16
+          },
+          "fonts": {
+            "type": "object",
+            "properties": {
+              "heading": {
+                "$ref": "#/components/schemas/BrandFont"
+              },
+              "body": {
+                "$ref": "#/components/schemas/BrandFont"
+              },
+              "accent": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/BrandFont"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "heading",
+              "body"
+            ],
+            "additionalProperties": false
+          },
+          "logo_asset_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,120}$"
+            },
+            "maxItems": 8,
+            "uniqueItems": true,
+            "description": "Active images owned by the token holder."
+          },
+          "is_default": {
+            "type": "boolean",
+            "default": false,
+            "description": "Setting this clears the previous default in the same library."
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "colors",
+          "fonts",
+          "logo_asset_ids",
+          "is_default",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "CreateBrandKit": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "colors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "hex": {
+                  "type": "string",
+                  "pattern": "^#[0-9A-Fa-f]{6}$"
+                }
+              },
+              "required": [
+                "name",
+                "hex"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 16
+          },
+          "fonts": {
+            "type": "object",
+            "properties": {
+              "heading": {
+                "$ref": "#/components/schemas/BrandFont"
+              },
+              "body": {
+                "$ref": "#/components/schemas/BrandFont"
+              },
+              "accent": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/BrandFont"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "heading",
+              "body"
+            ],
+            "additionalProperties": false
+          },
+          "logo_asset_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,120}$"
+            },
+            "maxItems": 8,
+            "uniqueItems": true,
+            "description": "Active images owned by the token holder."
+          },
+          "is_default": {
+            "type": "boolean",
+            "default": false,
+            "description": "Setting this clears the previous default in the same library."
+          }
+        },
+        "required": [
+          "name",
+          "colors",
+          "fonts",
+          "logo_asset_ids"
+        ],
+        "additionalProperties": false
+      },
+      "PatchBrandKit": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "colors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "hex": {
+                  "type": "string",
+                  "pattern": "^#[0-9A-Fa-f]{6}$"
+                }
+              },
+              "required": [
+                "name",
+                "hex"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 16
+          },
+          "fonts": {
+            "type": "object",
+            "properties": {
+              "heading": {
+                "$ref": "#/components/schemas/BrandFont"
+              },
+              "body": {
+                "$ref": "#/components/schemas/BrandFont"
+              },
+              "accent": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/BrandFont"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "heading",
+              "body"
+            ],
+            "additionalProperties": false
+          },
+          "logo_asset_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,120}$"
+            },
+            "maxItems": 8,
+            "uniqueItems": true,
+            "description": "Active images owned by the token holder."
+          },
+          "is_default": {
+            "type": "boolean",
+            "default": false,
+            "description": "Setting this clears the previous default in the same library."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ApplyBrandKit": {
+        "type": "object",
+        "properties": {
+          "op": {
+            "const": "apply_brand_kit"
+          },
+          "brand_kit_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "page",
+              "all"
+            ],
+            "default": "all"
+          },
+          "page_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "With page scope, omit to apply to the first page."
+          }
+        },
+        "required": [
+          "op",
+          "brand_kit_id"
+        ],
+        "additionalProperties": false
+      },
+      "ShareLink": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "token": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9]{40,64}$"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "view",
+              "comment",
+              "remix"
+            ]
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "design_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revoked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "access_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "last_accessed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "token",
+          "role",
+          "label",
+          "expires_at",
+          "design_id",
+          "revoked_at",
+          "access_count",
+          "last_accessed_at",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "SharedLinkMetadata": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "token": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9]{40,64}$"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "view",
+              "comment",
+              "remix"
+            ]
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "can_comment": {
+            "type": "boolean"
+          },
+          "can_remix": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "token",
+          "role",
+          "label",
+          "expires_at",
+          "can_comment",
+          "can_remix"
+        ]
+      },
+      "DesignComment": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "parent_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "page_index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "layer_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120
+          },
+          "anchor_x": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "anchor_y": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "author_name": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "design_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resolved_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "resolved_by_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 80
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "body",
+          "parent_id",
+          "page_index",
+          "layer_id",
+          "anchor_x",
+          "anchor_y",
+          "author_name",
+          "id",
+          "design_id",
+          "resolved_at",
+          "resolved_by_name",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "CreateShareLink": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "view",
+              "comment",
+              "remix"
+            ]
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "expires_in_hours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8760,
+            "description": "Supply either a duration or an absolute expiry."
+          }
+        },
+        "required": [
+          "role"
+        ]
+      },
+      "UpdateShareLink": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "view",
+              "comment",
+              "remix"
+            ]
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": []
+      },
+      "CreateDesignComment": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "parent_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "page_index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "layer_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120
+          },
+          "anchor_x": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "anchor_y": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "author_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "body"
+        ]
+      },
+      "UpdateDesignComment": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "resolved": {
+            "type": "boolean"
+          },
+          "author_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 80
+          }
+        },
+        "required": []
+      },
+      "ResolveDesignComment": {
+        "type": "object",
+        "properties": {
+          "resolved": {
+            "type": "boolean"
+          },
+          "author_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "resolved"
+        ]
+      }
+    }
+  }
+}

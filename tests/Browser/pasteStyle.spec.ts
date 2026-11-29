@@ -1,0 +1,28 @@
+import {test,expect} from '@playwright/test'
+
+test.use({launchOptions:{executablePath:process.env.CHROME_PATH||'/usr/local/bin/chrome-headless'}})
+
+test('copy a layer style and paste it onto a selection as one undo step',async({page})=>{
+ await page.goto('/')
+ await page.getByRole('button',{name:'Create a design',exact:true}).click()
+ await page.getByRole('button',{name:'Rectangle',exact:true}).click()
+ const paste=page.getByRole('button',{name:'Paste style',exact:true})
+ await expect(paste).toBeDisabled()
+ const fill=page.locator('.inspector .color-property input[type="color"]').first()
+ await fill.fill('#ff0000')
+ await page.getByRole('button',{name:'Copy style',exact:true}).click()
+ await expect(paste).toBeEnabled()
+ await page.getByRole('button',{name:'Circle',exact:true}).click()
+ await page.getByRole('button',{name:'Circle',exact:true}).and(page.locator('button:not(.layer-row)')).click()
+ await expect(page.locator('.canvas-element')).toHaveCount(3)
+ const fills=()=>page.evaluate(()=>[...document.querySelectorAll('.canvas-element')].map(n=>(n.querySelector('[fill]')||n).getAttribute('fill')))
+ const before=await fills()
+ expect(before.filter(f=>f==='#ff0000')).toHaveLength(1)
+ await page.getByRole('button',{name:'Select all layers',exact:true}).click()
+ await page.locator('.artboard').focus()
+ await page.keyboard.press('Control+Alt+v')
+ await expect(page.getByText('Style pasted onto 3 layers.')).toBeVisible()
+ expect((await fills()).filter(f=>f==='#ff0000')).toHaveLength(3)
+ await page.keyboard.press('Control+z')
+ await expect.poll(fills).toEqual(before)
+})
